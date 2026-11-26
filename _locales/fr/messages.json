@@ -53,6 +53,15 @@
   "statusUpdatedHint": {
     "message": "L’œuvre a été mise à jour après que vous avez choisi le statut. Choisissez-le à nouveau pour masquer ceci."
   },
+  "popupStatusesTitle": {
+    "message": "Statuts AO3"
+  },
+  "popupStatusesHint": {
+    "message": "Enregistrez vos marques « En cours » et « Lu » dans un fichier — et transférez-les vers un autre navigateur ou ordinateur."
+  },
+  "popupStatusesButton": {
+    "message": "Enregistrer / charger un fichier"
+  },
   "statusesLink": {
     "message": "Statuts AO3 : enregistrer dans un fichier ou charger"
   },

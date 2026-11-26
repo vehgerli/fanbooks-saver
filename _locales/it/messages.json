@@ -53,6 +53,15 @@
   "statusUpdatedHint": {
     "message": "L’opera è stata aggiornata dopo che hai impostato lo stato. Scegli di nuovo lo stato per nascondere l’avviso."
   },
+  "popupStatusesTitle": {
+    "message": "Stati AO3"
+  },
+  "popupStatusesHint": {
+    "message": "Salva i segni «In lettura» e «Letto» in un file e portali su un altro browser o computer."
+  },
+  "popupStatusesButton": {
+    "message": "Salva su file / carica"
+  },
   "statusesLink": {
     "message": "Stati AO3: salva in un file o carica"
   },

@@ -128,6 +128,23 @@ button:hover {
   background: var(--accent-dark);
 }
 
+/* Второстепенная кнопка: рамка вместо заливки, чтобы не спорить с «Скачать». */
+button.secondary {
+  background: #fff;
+  color: var(--accent);
+  border: 1px solid var(--accent);
+}
+
+button.secondary:hover {
+  background: #fbeeee;
+}
+
+.note {
+  margin: 0;
+  font-size: 13px;
+  color: var(--ink);
+}
+
 button:disabled {
   opacity: 0.5;
   cursor: default;

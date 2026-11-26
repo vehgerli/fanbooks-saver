@@ -53,6 +53,15 @@
   "statusUpdatedHint": {
     "message": "Das Werk wurde aktualisiert, nachdem du den Status gesetzt hast. Wähle den Status erneut, um den Hinweis auszublenden."
   },
+  "popupStatusesTitle": {
+    "message": "AO3-Status"
+  },
+  "popupStatusesHint": {
+    "message": "Speichere deine Markierungen „Lese ich“ und „Gelesen“ in einer Datei – und nimm sie in einen anderen Browser oder auf einen anderen Computer mit."
+  },
+  "popupStatusesButton": {
+    "message": "In Datei speichern / laden"
+  },
   "statusesLink": {
     "message": "AO3-Status: in Datei speichern oder laden"
   },

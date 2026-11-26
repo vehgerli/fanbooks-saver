@@ -53,6 +53,15 @@
   "statusUpdatedHint": {
     "message": "La obra se actualizó después de que pusieras el estado. Elige el estado de nuevo para ocultar esto."
   },
+  "popupStatusesTitle": {
+    "message": "Estados de AO3"
+  },
+  "popupStatusesHint": {
+    "message": "Guarda tus marcas «Leyendo» y «Leído» en un archivo y llévalas a otro navegador u ordenador."
+  },
+  "popupStatusesButton": {
+    "message": "Guardar en archivo / cargar"
+  },
   "statusesLink": {
     "message": "Estados de AO3: guardar en archivo o cargar"
   },

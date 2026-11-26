@@ -53,6 +53,15 @@
   "statusUpdatedHint": {
     "message": "The work was updated after you set the status. Choose the status again to hide this."
   },
+  "popupStatusesTitle": {
+    "message": "AO3 statuses"
+  },
+  "popupStatusesHint": {
+    "message": "Save your Read / Reading marks to a file — and move them to another browser or computer."
+  },
+  "popupStatusesButton": {
+    "message": "Save to file / load from file"
+  },
   "statusesLink": {
     "message": "AO3 statuses: save to file or load"
   },

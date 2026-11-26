@@ -23,8 +23,10 @@ to read offline, on an e-reader, or just to keep.
   Tab to get the site's address), or from the right-click menu. A pasted link downloads in a background
   tab — you stay on your page.
 - **Reading status on AO3**: every work in lists and on its own page gets a small “My status” box —
-  Reading or Read, plus a separate “Downloaded” checkbox. Downloading a work with the extension ticks “Downloaded” automatically. If the work is updated after you set the status, you'll see “Updated!” next to it. Stored only in your browser; you can save all statuses
-  to a file and load them back (link at the bottom of the extension window).
+  Reading or Read, plus a separate “Downloaded” checkbox. Downloading a work with the extension ticks “Downloaded” automatically. If the work is updated after you set the status, you'll see “Updated!” next to it.
+- **Take your statuses anywhere**: save them all to a file in one click and load them in another browser
+  (Chrome, Yandex Browser, Edge…) or on another computer. Nothing is lost — marks from the file are added
+  to the ones you already have, and the newer mark wins. No account and no server needed.
 - **When AO3 is down**, the extension looks for a saved copy of the work on ao3saver and in the
   Internet Archive's Wayback Machine, and tells you where the copy came from and how old it is.
 - **8 interface languages**: English, Русский, Українська, Қазақша, Español, Deutsch, Français, Italiano.
