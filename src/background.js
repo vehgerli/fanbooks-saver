@@ -17,7 +17,7 @@ const CONTENT_FILES = [
   'src/content/sites/ffn.js',
   'src/content/sites/fanficsme.js',
   'src/content/sites/wattpad.js',
-  'src/content/translated.js',
+  // 'src/content/translated.js', // Перевод пока отключён.
   'src/content/run.js',
 ];
 
@@ -143,6 +143,12 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
     setTimeout(() => sendResponse(true), Math.min(Number(message.ms) || 0, 60000));
     return true;
   }
+  // Тексты интерфейса для скриптов на страницах сайтов (см. FBS.loadLanguage).
+  if (message.type === 'get-messages') {
+    const lang = FBS.languages.some(([code]) => code === message.lang) ? message.lang : 'en';
+    FBS.readMessages(lang).then(sendResponse);
+    return true;
+  }
   if (message.type === 'bg-done') {
     if (sender.tab?.id != null) finishBackground(sender.tab.id, message.ok);
     return false;
@@ -163,9 +169,9 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
   }
   const run =
     message.type === 'download-tab'
-      ? startInTab(message.tabId, message.format, { translate: !!message.translate })
+      ? startInTab(message.tabId, message.format /* , { translate: !!message.translate } */)
       : message.type === 'download-url'
-        ? startFromUrl(message.url, message.format, { translate: !!message.translate })
+        ? startFromUrl(message.url, message.format /* , { translate: !!message.translate } */)
         : null;
   if (!run) return false;
   run.then(

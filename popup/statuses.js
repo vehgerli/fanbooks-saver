@@ -2,12 +2,24 @@
 // Открывается из окошка расширения отдельной вкладкой: выбор файла из самого окошка
 // в некоторых системах закрывает окошко раньше, чем файл выбран.
 //
-// Файл — JSON: { app: 'FanBooks Saver', type: 'ao3-statuses', version: 1, exported, works: { <номер>: { s, title, at, upd? } } }.
+// Файл — JSON: { app: 'FanBooks Saver', type: 'ao3-statuses', version: 2, exported,
+//   works: { <номер>: { s?: 'reading' | 'read', dl?: true, title, at, upd? } } }.
+// Файлы версии 1 (статус одним словом: readDl и т. п.) тоже загружаются — их переводит FBS.ao3StatusOf.
 // При загрузке у работы, отмеченной и тут, и в файле, остаётся более новый статус (по at).
-const { t, loadLanguage } = globalThis.FBS;
+const { t, loadLanguage, ao3StatusOf } = globalThis.FBS;
 
-const STATUSES = new Set(['read', 'reading', 'readDl', 'readingDl', 'dl']);
 const PREFIX = 'ao3:';
+
+/** Запись для хранилища в новом виде; null, если ни статуса, ни «скачано». */
+function normalize(item) {
+  const state = ao3StatusOf(item);
+  if (!state) return null;
+  const entry = { ...(state.s && { s: state.s }), ...(state.dl && { dl: true }) };
+  entry.title = String(item.title ?? '').slice(0, 500);
+  entry.at = Number(item.at) || 0;
+  if (/^\d{4}-\d{2}-\d{2}$/.test(item.upd)) entry.upd = item.upd;
+  return entry;
+}
 
 const countEl = document.getElementById('count');
 const resultEl = document.getElementById('result');
@@ -23,7 +35,8 @@ async function readAll() {
   const all = await chrome.storage.local.get(null);
   const works = {};
   for (const [key, value] of Object.entries(all)) {
-    if (key.startsWith(PREFIX) && STATUSES.has(value?.s)) works[key.slice(PREFIX.length)] = value;
+    const entry = key.startsWith(PREFIX) ? normalize(value) : null;
+    if (entry) works[key.slice(PREFIX.length)] = entry;
   }
   return works;
 }
@@ -36,7 +49,7 @@ document.getElementById('export').addEventListener('click', async () => {
   const works = await readAll();
   const count = Object.keys(works).length;
   if (!count) return setResult(t('statusesEmpty'), true);
-  const data = { app: 'FanBooks Saver', type: 'ao3-statuses', version: 1, exported: new Date().toISOString(), works };
+  const data = { app: 'FanBooks Saver', type: 'ao3-statuses', version: 2, exported: new Date().toISOString(), works };
   const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
   const href = URL.createObjectURL(blob);
   const link = document.createElement('a');
@@ -65,11 +78,10 @@ fileInput.addEventListener('change', async () => {
   const current = await readAll();
   const updates = {};
   for (const [id, item] of Object.entries(data.works)) {
-    if (!/^\d+$/.test(id) || !STATUSES.has(item?.s)) continue;
-    const at = Number(item.at) || 0;
-    if (current[id] && (Number(current[id].at) || 0) >= at) continue; // Здесь статус новее или тот же.
-    updates[PREFIX + id] = { s: item.s, title: String(item.title ?? '').slice(0, 500), at };
-    if (/^\d{4}-\d{2}-\d{2}$/.test(item.upd)) updates[PREFIX + id].upd = item.upd;
+    const entry = /^\d+$/.test(id) ? normalize(item) : null;
+    if (!entry) continue;
+    if (current[id] && current[id].at >= entry.at) continue; // Здесь статус новее или тот же.
+    updates[PREFIX + id] = entry;
   }
   await chrome.storage.local.set(updates);
   setResult(t('statusesImported', Object.keys(updates).length));

@@ -39,13 +39,33 @@
     return message.replace(/\$(\d)/g, (_, n) => String(subs[n - 1] ?? ''));
   };
 
+  /**
+   * Статус работы AO3 из хранилища («ao3:<номер>»): { s: 'reading' | 'read' | undefined, dl: true | undefined }.
+   * Раньше статус был одним словом (readDl, readingDl, dl) — такие записи переводим в новый вид.
+   * Нет ни статуса, ни «скачано» — null.
+   */
+  FBS.ao3StatusOf = (saved) => {
+    const OLD = { readDl: ['read', true], readingDl: ['reading', true], dl: [undefined, true] };
+    const [s, dl] = OLD[saved?.s] ?? [saved?.s, saved?.dl];
+    const status = { s: s === 'read' || s === 'reading' ? s : undefined, dl: dl === true || undefined };
+    return status.s || status.dl ? status : null;
+  };
+
+  /** Тексты языка из _locales — для страниц самого расширения и фонового скрипта. */
+  FBS.readMessages = (lang) =>
+    fetch(chrome.runtime.getURL(`_locales/${lang}/messages.json`))
+      .then((r) => r.json())
+      .catch(() => null);
+
   /** Подгружает язык, выбранный в окошке (по умолчанию английский); возвращает его код. */
   FBS.loadLanguage = async () => {
     const { lang: saved } = await chrome.storage.local.get('lang');
     const lang = FBS.languages.some(([code]) => code === saved) ? saved : 'en';
-    messages = await fetch(chrome.runtime.getURL(`_locales/${lang}/messages.json`))
-      .then((r) => r.json())
-      .catch(() => null);
+    // Со страницы сайта файлы расширения не прочитать (Chrome их не отдаёт) — просим фоновый скрипт.
+    const inPage = location.protocol !== 'chrome-extension:';
+    messages = inPage
+      ? await chrome.runtime.sendMessage({ type: 'get-messages', lang }).catch(() => null)
+      : await FBS.readMessages(lang);
     return lang;
   };
 

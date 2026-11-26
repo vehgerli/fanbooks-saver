@@ -44,14 +44,8 @@
   "statusReading": {
     "message": "Читаю"
   },
-  "statusReadDl": {
-    "message": "Прочитано, завантажено"
-  },
-  "statusReadingDl": {
-    "message": "Читаю, завантажено"
-  },
   "statusDl": {
-    "message": "Завантажена"
+    "message": "Завантажено"
   },
   "statusUpdated": {
     "message": "Є оновлення!"

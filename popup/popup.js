@@ -1,4 +1,4 @@
-// Окошко расширения: формат, галочка перевода (только HTML) и одно поле ссылки на работу —
+// Окошко расширения: формат и одно поле ссылки на работу (галочка перевода пока отключена) —
 // открытая во вкладке работа скачивается прямо из неё, любая другая — в фоновой вкладке.
 const { platforms, t, languages, loadLanguage, formats, reviewsUrl } = globalThis.FBS;
 
@@ -23,8 +23,9 @@ const form = document.getElementById('work-form');
 const linkInput = document.getElementById('link');
 const status = document.getElementById('status');
 const button = document.getElementById('download');
-const translateBox = document.getElementById('translate-box');
-const translateInput = document.getElementById('translate');
+// Перевод пока отключён — галочка закомментирована в popup.html.
+// const translateBox = document.getElementById('translate-box');
+// const translateInput = document.getElementById('translate');
 const ghost = document.getElementById('ghost');
 const tabKey = document.getElementById('tab-key');
 
@@ -42,10 +43,10 @@ function currentFormat() {
 }
 
 async function loadSettings() {
-  const { format, translate } = await chrome.storage.local.get(['format', 'translate']);
+  const { format } = await chrome.storage.local.get(['format' /* , 'translate' */]);
   const input = document.querySelector(`input[name="format"][value="${formats.includes(format) ? format : 'txt'}"]`);
   input.checked = true;
-  translateInput.checked = translate === true;
+  // translateInput.checked = translate === true;
 }
 
 /** Та же работа, что открыта во вкладке? Тогда скачиваем прямо из неё. */
@@ -57,8 +58,9 @@ function isOpenHere(found) {
 /** Подпись под полем и действие кнопки — по ссылке в поле, формату и галочке перевода. */
 function refresh() {
   const html = currentFormat() === 'html';
-  translateBox.hidden = !html;
-  const translate = html && translateInput.checked;
+  // translateBox.hidden = !html;
+  // const translate = html && translateInput.checked;
+  const translate = false && html; // Перевод пока отключён.
 
   const value = linkInput.value.trim();
   const completion = platforms.complete(value);
@@ -98,10 +100,10 @@ for (const input of document.querySelectorAll('input[name="format"]')) {
   });
 }
 
-translateInput.addEventListener('change', () => {
-  chrome.storage.local.set({ translate: translateInput.checked });
-  refresh();
-});
+// translateInput.addEventListener('change', () => {
+//   chrome.storage.local.set({ translate: translateInput.checked });
+//   refresh();
+// });
 
 linkInput.addEventListener('input', refresh);
 
@@ -125,7 +127,8 @@ form.addEventListener('submit', async (event) => {
   event.preventDefault();
   if (!action) return;
   const format = currentFormat();
-  const translate = format === 'html' && translateInput.checked;
+  // const translate = format === 'html' && translateInput.checked;
+  const translate = false; // Перевод пока отключён.
   const message = { ...action, format, translate };
   button.disabled = true;
   try {

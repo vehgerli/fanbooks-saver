@@ -1,31 +1,27 @@
 // AO3: «Мой статус» у каждой работы — в списках (поиск, теги, закладки, страницы авторов)
-// и на странице самой работы: Прочитано / Читаю / Прочитано, скачано / Читаю, скачано / Скачана.
-// Вид — маленькая плашка справа («+ Статус», если статуса нет); по нажатию — меню с вариантами.
-// Ставится вручную; после скачивания через расширение к статусу добавляется «скачано» (run.js).
+// и на странице самой работы: Читаю или Прочитано, и отдельно галочка «Скачано».
+// Вид — маленькая плашка справа («+ Статус», если ничего не отмечено); по нажатию — меню.
+// Ставится вручную; после скачивания через расширение галочка «Скачано» ставится сама (run.js).
 // Хранится в браузере (storage.local) под ключом «ao3:<номер работы>»:
-//   { s: статус, title: название, at: когда поставлен, upd: дата обновления работы на тот момент };
-//   «Без статуса» — ключ удаляется. Если работа с тех пор обновилась — рядом надпись «Есть обновление!».
+//   { s: 'reading' | 'read', dl: true, title: название, at: когда поставлен, upd: дата обновления работы };
+//   ни статуса, ни «скачано» — ключ удаляется. Старые записи читает FBS.ao3StatusOf.
+//   Если работа с тех пор обновилась — рядом надпись «Есть обновление!».
 // Подключается сам на страницах AO3 (content_scripts в манифесте) и ничего не отправляет.
 (function () {
   const FBS = (globalThis.FBS = globalThis.FBS || {});
   if (FBS.ao3Status) return;
   FBS.ao3Status = true;
 
-  // Порядок в меню — как в списке у пользователя. kind — цвет и значок плашки, dl — «· ↓» после слова.
-  const STATUSES = {
-    read: { label: 'statusRead', kind: 'read', dl: false },
-    reading: { label: 'statusReading', kind: 'reading', dl: false },
-    readDl: { label: 'statusReadDl', kind: 'read', dl: true },
-    readingDl: { label: 'statusReadingDl', kind: 'reading', dl: true },
-    dl: { label: 'statusDl', kind: 'dl', dl: false },
-  };
+  // Порядок в меню. Статус — один из них (или никакого); «Скачано» — отдельная галочка.
+  const STATUSES = { reading: 'statusReading', read: 'statusRead' };
   const key = (id) => `ao3:${id}`;
-  const boxes = []; // { id, title, upd, el, flag, badge, menu, status, saved }
+  const boxes = []; // { id, title, upd, el, flag, badge, menu, state: { s, dl } | null, saved }
   const MONTHS = { Jan: 1, Feb: 2, Mar: 3, Apr: 4, May: 5, Jun: 6, Jul: 7, Aug: 8, Sep: 9, Oct: 10, Nov: 11, Dec: 12 };
 
   const CSS = `
     .fbs-st { position: relative; float: right; clear: right; margin: 0 0 .3em .6em; z-index: 5;
       font: 12px/1.4 'Lucida Grande', 'Lucida Sans Unicode', Verdana, Helvetica, sans-serif; }
+    .fbs-st.fbs-st-open { z-index: 1000; } /* Открытое меню — поверх плашек соседних карточек. */
     .fbs-st-badge { display: inline-block; padding: 1px 8px; border: 1px solid #c8c8c8; border-radius: 3px;
       background: #fff; color: #777; cursor: pointer; white-space: nowrap; user-select: none; }
     .fbs-st-badge:hover, .fbs-st-badge:focus { border-color: #900; color: #900; outline: none; }
@@ -44,6 +40,9 @@
     .fbs-st-menu li:hover, .fbs-st-menu li:focus { background: #f2f2f2; outline: none; }
     .fbs-st-menu li[aria-checked="true"] { color: #900; font-weight: bold; }
     .fbs-st-menu li.fbs-st-none { color: #888; border-bottom: 1px solid #eee; margin-bottom: 2px; }
+    .fbs-st-menu li.fbs-st-dl { border-top: 1px solid #eee; margin-top: 2px !important; padding-top: 5px !important; }
+    .fbs-st-menu li.fbs-st-dl::before { content: '☐  ' !important; display: inline !important; color: #777; }
+    .fbs-st-menu li.fbs-st-dl[aria-checked="true"]::before { content: '☑  ' !important; color: #900; }
     .fbs-st-work { margin-top: .2em; }
     .fbs-st-blurb { margin-top: .4em; }
     .fbs-st-new { margin-right: .5em; color: #900; font-weight: bold; white-space: nowrap; cursor: help; }
@@ -76,39 +75,46 @@
 
   /** Работа обновилась после того, как поставлен статус? */
   function isUpdated(box) {
-    if (!box.status || !box.upd || !box.saved) return false;
+    if (!box.state || !box.upd || !box.saved) return false;
     return box.upd > (box.saved.upd || dayOf(box.saved.at));
   }
 
-  /** Текст плашки: «✓ Прочитано», «▸ Читаю», с «· ↓», если скачано; без статуса — «+ Статус». */
-  function badgeText(status) {
-    const info = STATUSES[status];
-    if (!info) return FBS.t('statusAdd');
-    if (info.kind === 'dl') return `↓ ${FBS.t('statusDl')}`;
-    const word = FBS.t(info.kind === 'read' ? 'statusRead' : 'statusReading');
-    return `${info.kind === 'read' ? '✓' : '▸'} ${word}${info.dl ? ' · ↓' : ''}`;
+  /** Текст плашки: «▸ Читаю», «✓ Прочитано», с «· ↓», если скачано; только скачано — «↓ Скачано»; ничего — «+ Статус». */
+  function badgeText(state) {
+    if (!state) return FBS.t('statusAdd');
+    if (!state.s) return `↓ ${FBS.t('statusDl')}`;
+    return `${state.s === 'read' ? '✓' : '▸'} ${FBS.t(STATUSES[state.s])}${state.dl ? ' · ↓' : ''}`;
+  }
+
+  /** Подсказка: «Мой статус: Прочитано, Скачано». */
+  function badgeTitle(state) {
+    const words = [state?.s && FBS.t(STATUSES[state.s]), state?.dl && FBS.t('statusDl')].filter(Boolean);
+    return [FBS.t('statusLabel'), words.join(', ')].filter(Boolean).join(' ');
+  }
+
+  function menuItem(text, value, role, checked, className = '') {
+    const li = document.createElement('li');
+    li.textContent = text;
+    li.dataset.value = value;
+    li.tabIndex = -1;
+    li.className = className;
+    li.setAttribute('role', role);
+    li.setAttribute('aria-checked', String(checked));
+    return li;
   }
 
   function render(box) {
-    const info = STATUSES[box.status];
-    box.el.dataset.kind = info?.kind ?? '';
+    const state = box.state;
+    box.el.dataset.kind = state ? (state.s ?? 'dl') : '';
     box.flag.hidden = !isUpdated(box);
     box.flag.textContent = FBS.t('statusUpdated');
     box.flag.title = FBS.t('statusUpdatedHint');
-    box.badge.textContent = badgeText(box.status);
-    box.badge.title = info ? `${FBS.t('statusLabel')} ${FBS.t(info.label)}` : FBS.t('statusLabel');
-    const items = [['', 'statusNone'], ...Object.entries(STATUSES).map(([value, s]) => [value, s.label])];
+    box.badge.textContent = badgeText(state);
+    box.badge.title = badgeTitle(state);
     box.menu.replaceChildren(
-      ...items.map(([value, label]) => {
-        const li = document.createElement('li');
-        li.textContent = FBS.t(label);
-        li.dataset.value = value;
-        li.tabIndex = -1;
-        li.setAttribute('role', 'menuitemradio');
-        li.setAttribute('aria-checked', String(value === (box.status ?? '')));
-        if (!value) li.className = 'fbs-st-none';
-        return li;
-      }),
+      menuItem(FBS.t('statusNone'), '', 'menuitemradio', !state?.s, 'fbs-st-none'),
+      ...Object.entries(STATUSES).map(([value, label]) => menuItem(FBS.t(label), value, 'menuitemradio', state?.s === value)),
+      menuItem(FBS.t('statusDl'), 'dl', 'menuitemcheckbox', Boolean(state?.dl), 'fbs-st-dl'),
     );
   }
 
@@ -117,6 +123,7 @@
   function closeMenu() {
     if (!openBox) return;
     openBox.menu.hidden = true;
+    openBox.el.classList.remove('fbs-st-open');
     openBox.badge.setAttribute('aria-expanded', 'false');
     openBox = null;
   }
@@ -125,6 +132,7 @@
     if (openBox === box) return closeMenu();
     closeMenu();
     box.menu.hidden = false;
+    box.el.classList.add('fbs-st-open');
     box.badge.setAttribute('aria-expanded', 'true');
     openBox = box;
     box.menu.querySelector('[aria-checked="true"]')?.focus();
@@ -148,7 +156,7 @@
     menu.setAttribute('role', 'menu');
     menu.hidden = true;
     el.append(flag, badge, menu);
-    const box = { id, title, upd, el, flag, badge, menu, status: null, saved: null };
+    const box = { id, title, upd, el, flag, badge, menu, state: null, saved: null };
 
     badge.addEventListener('click', (event) => {
       event.preventDefault();
@@ -165,8 +173,15 @@
       event.stopPropagation();
       const li = event.target.closest('li');
       if (!li) return;
+      const { value } = li.dataset;
+      if (value === 'dl') {
+        // Галочка «Скачано» меню не закрывает: рядом можно сразу выбрать и статус.
+        save(box, { s: box.state?.s, dl: !box.state?.dl });
+        box.menu.querySelector('[data-value="dl"]')?.focus();
+        return;
+      }
       closeMenu();
-      save(box, li.dataset.value);
+      save(box, { s: value || undefined, dl: box.state?.dl });
       badge.focus();
     });
     menu.addEventListener('keydown', (event) => {
@@ -187,16 +202,19 @@
     return el;
   }
 
-  /** Показать сохранённую запись { s, at, upd } (или её отсутствие). */
+  /** Показать сохранённую запись { s, dl, at, upd } (или её отсутствие). */
   function show(box, saved) {
-    box.status = STATUSES[saved?.s] ? saved.s : null;
-    box.saved = box.status ? saved : null;
+    box.state = FBS.ao3StatusOf(saved);
+    box.saved = box.state ? saved : null;
     render(box);
   }
 
-  // Выбор статуса — даже того же самого — запоминает текущую дату обновления и убирает «Есть обновление!».
-  async function save(box, value) {
-    const saved = value ? { s: value, title: box.title, at: Date.now(), ...(box.upd && { upd: box.upd }) } : null;
+  // Любой выбор — даже того же самого — запоминает текущую дату обновления и убирает «Есть обновление!».
+  async function save(box, { s, dl }) {
+    const saved =
+      s || dl
+        ? { ...(s && { s }), ...(dl && { dl: true }), title: box.title, at: Date.now(), ...(box.upd && { upd: box.upd }) }
+        : null;
     show(box, saved);
     try {
       if (saved) await chrome.storage.local.set({ [key(box.id)]: saved });

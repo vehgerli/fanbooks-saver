@@ -44,14 +44,8 @@
   "statusReading": {
     "message": "In lettura"
   },
-  "statusReadDl": {
-    "message": "Letto, scaricato"
-  },
-  "statusReadingDl": {
-    "message": "In lettura, scaricato"
-  },
   "statusDl": {
-    "message": "Scaricata"
+    "message": "Scaricato"
   },
   "statusUpdated": {
     "message": "Aggiornata!"

@@ -44,14 +44,8 @@
   "statusReading": {
     "message": "En cours"
   },
-  "statusReadDl": {
-    "message": "Lu, téléchargé"
-  },
-  "statusReadingDl": {
-    "message": "En cours, téléchargé"
-  },
   "statusDl": {
-    "message": "Téléchargée"
+    "message": "Téléchargé"
   },
   "statusUpdated": {
     "message": "Mise à jour !"

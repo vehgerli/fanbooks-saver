@@ -44,12 +44,6 @@
   "statusReading": {
     "message": "Lese ich"
   },
-  "statusReadDl": {
-    "message": "Gelesen, heruntergeladen"
-  },
-  "statusReadingDl": {
-    "message": "Lese ich, heruntergeladen"
-  },
   "statusDl": {
     "message": "Heruntergeladen"
   },
