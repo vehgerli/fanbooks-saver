@@ -41,6 +41,9 @@
   "statusRead": {
     "message": "Прочитано"
   },
+  "statusDropped": {
+    "message": "Покинуто"
+  },
   "statusReading": {
     "message": "Читаю"
   },

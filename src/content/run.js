@@ -5,7 +5,7 @@
   let busy = false;
 
   // Скачали работу AO3 — у «Моего статуса» ставится галочка «Скачано» (Читаю/Прочитано не меняется).
-  // Заодно запоминается дата обновления из скачанной работы — «Есть обновление!» пропадает.
+  // Заодно запоминаются дата обновления и число глав из скачанной работы — «Есть обновление!» пропадает.
   async function markDownloaded(workId, work) {
     const key = `ao3:${workId}`;
     const saved = (await chrome.storage.local.get(key))[key];
@@ -14,8 +14,12 @@
     const date = (stats.match(/(?:Updated|Completed):\s*(\d{4}-\d{2}-\d{2})/) ?? stats.match(/Published:\s*(\d{4}-\d{2}-\d{2})/))?.[1];
     // Копия из архива может быть старше того, что уже запомнено, — берём более позднюю дату.
     const upd = [saved?.upd, date].filter(Boolean).sort().pop();
+    const found = Number(stats.match(/Chapters:\s*(\d+)/)?.[1]) || null;
+    const ch = Math.max(saved?.ch || 0, found || 0) || null;
     const title = work.title || saved?.title || '';
-    await chrome.storage.local.set({ [key]: { ...(s && { s }), dl: true, title, at: Date.now(), ...(upd && { upd }) } });
+    await chrome.storage.local.set({
+      [key]: { ...(s && { s }), dl: true, title, at: Date.now(), ...(upd && { upd }), ...(ch && { ch }) },
+    });
   }
 
   /**

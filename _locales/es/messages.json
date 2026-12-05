@@ -41,6 +41,9 @@
   "statusRead": {
     "message": "Leído"
   },
+  "statusDropped": {
+    "message": "Abandonado"
+  },
   "statusReading": {
     "message": "Leyendo"
   },

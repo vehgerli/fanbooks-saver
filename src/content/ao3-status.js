@@ -1,11 +1,11 @@
 // AO3: «Мой статус» у каждой работы — в списках (поиск, теги, закладки, страницы авторов)
-// и на странице самой работы: Читаю или Прочитано, и отдельно галочка «Скачано».
+// и на странице самой работы: Читаю, Прочитано или Брошено, и отдельно галочка «Скачано».
 // Вид — маленькая плашка справа («+ Статус», если ничего не отмечено); по нажатию — меню.
 // Ставится вручную; после скачивания через расширение галочка «Скачано» ставится сама (run.js).
 // Хранится в браузере (storage.local) под ключом «ao3:<номер работы>»:
-//   { s: 'reading' | 'read', dl: true, title: название, at: когда поставлен, upd: дата обновления работы };
+//   { s: 'reading' | 'read' | 'dropped', dl: true, title: название, at: когда поставлен, upd: дата обновления работы, ch: сколько было глав };
 //   ни статуса, ни «скачано» — ключ удаляется. Старые записи читает FBS.ao3StatusOf.
-//   Если работа с тех пор обновилась — рядом надпись «Есть обновление!».
+//   Если с тех пор вышли новые главы — рядом надпись «Есть обновление!».
 // Подключается сам на страницах AO3 (content_scripts в манифесте) и ничего не отправляет.
 (function () {
   const FBS = (globalThis.FBS = globalThis.FBS || {});
@@ -13,9 +13,9 @@
   FBS.ao3Status = true;
 
   // Порядок в меню. Статус — один из них (или никакого); «Скачано» — отдельная галочка.
-  const STATUSES = { reading: 'statusReading', read: 'statusRead' };
+  const STATUSES = { reading: 'statusReading', read: 'statusRead', dropped: 'statusDropped' };
   const key = (id) => `ao3:${id}`;
-  const boxes = []; // { id, title, upd, el, flag, badge, menu, state: { s, dl } | null, saved }
+  const boxes = []; // { id, title, upd, ch, el, flag, badge, menu, state: { s, dl } | null, saved }
   const MONTHS = { Jan: 1, Feb: 2, Mar: 3, Apr: 4, May: 5, Jun: 6, Jul: 7, Aug: 8, Sep: 9, Oct: 10, Nov: 11, Dec: 12 };
 
   const CSS = `
@@ -27,6 +27,7 @@
     .fbs-st-badge:hover, .fbs-st-badge:focus { border-color: #900; color: #900; outline: none; }
     .fbs-st[data-kind="reading"] .fbs-st-badge { background: #e6f0fa; border-color: #2f6fb5; color: #1f4f85; }
     .fbs-st[data-kind="read"] .fbs-st-badge { background: #e9f4e6; border-color: #3b8a3b; color: #2b6a2b; }
+    .fbs-st[data-kind="dropped"] .fbs-st-badge { background: #f4f4f4; border-color: #999; color: #666; }
     .fbs-st[data-kind="dl"] .fbs-st-badge { background: #f1ebf7; border-color: #7a4fa3; color: #5a3480; }
     /* Меню — столбиком. !important: в карточках AO3 списки выкладываются в строку, как теги через запятую. */
     .fbs-st-menu { display: block !important; position: absolute !important; right: 0; left: auto; top: calc(100% + 3px);
@@ -73,9 +74,19 @@
     return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
   }
 
-  /** Работа обновилась после того, как поставлен статус? */
+  /** Число вышедших глав из «3/10», «3/?». */
+  function chaptersOf(text) {
+    const n = Number(text?.match(/(\d+)\s*\//)?.[1]);
+    return n || null;
+  }
+
+  /** С тех пор как поставлен статус, вышли новые главы? Дату сравнивать ненадёжно: в карточке AO3
+   *  показывает дату последней правки, а у работы из одной главы на её странице — дату публикации. */
   function isUpdated(box) {
-    if (!box.state || !box.upd || !box.saved) return false;
+    if (!box.state || !box.saved) return false;
+    if (box.ch && box.saved.ch) return box.ch > box.saved.ch;
+    // Старая запись, без числа глав: по дате, но работа из одной главы обновиться не могла.
+    if (!box.upd || box.ch === 1) return false;
     return box.upd > (box.saved.upd || dayOf(box.saved.at));
   }
 
@@ -83,7 +94,7 @@
   function badgeText(state) {
     if (!state) return FBS.t('statusAdd');
     if (!state.s) return `↓ ${FBS.t('statusDl')}`;
-    return `${state.s === 'read' ? '✓' : '▸'} ${FBS.t(STATUSES[state.s])}${state.dl ? ' · ↓' : ''}`;
+    return `${{ read: '✓', dropped: '✗' }[state.s] ?? '▸'} ${FBS.t(STATUSES[state.s])}${state.dl ? ' · ↓' : ''}`;
   }
 
   /** Подсказка: «Мой статус: Прочитано, Скачано». */
@@ -138,7 +149,7 @@
     box.menu.querySelector('[aria-checked="true"]')?.focus();
   }
 
-  function makeBox(id, title, upd, extraClass) {
+  function makeBox(id, title, upd, ch, extraClass) {
     const el = document.createElement('div');
     el.className = `fbs-st${extraClass ? ` ${extraClass}` : ''}`;
     el.setAttribute('translate', 'no'); // Переводчик браузера подписи не трогает.
@@ -156,7 +167,7 @@
     menu.setAttribute('role', 'menu');
     menu.hidden = true;
     el.append(flag, badge, menu);
-    const box = { id, title, upd, el, flag, badge, menu, state: null, saved: null };
+    const box = { id, title, upd, ch, el, flag, badge, menu, state: null, saved: null };
 
     badge.addEventListener('click', (event) => {
       event.preventDefault();
@@ -213,7 +224,7 @@
   async function save(box, { s, dl }) {
     const saved =
       s || dl
-        ? { ...(s && { s }), ...(dl && { dl: true }), title: box.title, at: Date.now(), ...(box.upd && { upd: box.upd }) }
+        ? { ...(s && { s }), ...(dl && { dl: true }), title: box.title, at: Date.now(), ...(box.upd && { upd: box.upd }), ...(box.ch && { ch: box.ch }) }
         : null;
     show(box, saved);
     try {
@@ -232,7 +243,8 @@
       const id = link && workIdOf(link.getAttribute('href'));
       if (!id || blurb.querySelector('.fbs-st')) continue;
       const upd = isoDate(blurb.querySelector(':scope > .header p.datetime')?.textContent);
-      const box = makeBox(id, link.textContent.trim(), upd, 'fbs-st-blurb');
+      const ch = chaptersOf(blurb.querySelector('dd.chapters')?.textContent);
+      const box = makeBox(id, link.textContent.trim(), upd, ch, 'fbs-st-blurb');
       const header = blurb.querySelector(':scope > .header');
       if (header) header.after(box);
       else link.closest('h4').after(box);
@@ -247,7 +259,8 @@
     // «Обновлено» у недописанной работы, «Завершено» у дописанной; у работы из одной главы — только «Опубликовано».
     const stats = document.querySelector('dl.stats');
     const upd = isoDate((stats?.querySelector('dd.status') ?? stats?.querySelector('dd.published'))?.textContent);
-    heading.before(makeBox(id, heading.textContent.trim(), upd, 'fbs-st-work'));
+    const ch = chaptersOf(stats?.querySelector('dd.chapters')?.textContent);
+    heading.before(makeBox(id, heading.textContent.trim(), upd, ch, 'fbs-st-work'));
   }
 
   async function init() {

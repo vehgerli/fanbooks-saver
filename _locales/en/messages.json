@@ -39,7 +39,10 @@
     "message": "+ Status"
   },
   "statusRead": {
-    "message": "Read"
+    "message": "Completed"
+  },
+  "statusDropped": {
+    "message": "Dropped"
   },
   "statusReading": {
     "message": "Reading"

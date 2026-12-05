@@ -3,7 +3,7 @@
 // в некоторых системах закрывает окошко раньше, чем файл выбран.
 //
 // Файл — JSON: { app: 'FanBooks Saver', type: 'ao3-statuses', version: 2, exported,
-//   works: { <номер>: { s?: 'reading' | 'read', dl?: true, title, at, upd? } } }.
+//   works: { <номер>: { s?: 'reading' | 'read' | 'dropped', dl?: true, title, at, upd? } } }.
 // Файлы версии 1 (статус одним словом: readDl и т. п.) тоже загружаются — их переводит FBS.ao3StatusOf.
 // При загрузке у работы, отмеченной и тут, и в файле, остаётся более новый статус (по at).
 const { t, loadLanguage, ao3StatusOf } = globalThis.FBS;

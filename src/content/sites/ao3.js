@@ -118,7 +118,7 @@
     const origin = location.origin;
     const url = `${origin}/works/${workId}`;
     // view_adult=true — та же ссылка, что кнопка «Proceed» в предупреждении о взрослом содержании.
-    // При 429 подождём, при обрыве и 5xx повторим (net.js); не помогло — ищем копию в архивах.
+    // При 429 подождём, при обрыве и 5xx повторим (net.js); не помогло или 404 — ищем копию в архивах.
     let response;
     try {
       response = await fetchRetry(`${url}?view_full_work=true&view_adult=true`, {
@@ -138,7 +138,12 @@
       throw new SiteError(t('errLogin', 'AO3'));
     }
     if (response.status === 429) throw new SiteError(t('errRateLimited'));
-    if (response.status === 404) throw new SiteError(t('errNotFound'));
+    // Удалённую или скрытую работу тоже ищем в архивах.
+    if (response.status === 404) {
+      const copy = await FBS.ao3Archives.fetchCopy(workId, { parse, onStage });
+      if (copy) return copy;
+      throw new SiteError(t('errNotFound'));
+    }
     if (!response.ok) throw new SiteError(t('errSiteStatus', 'AO3', response.status));
     onStage(t('stageParsing'));
     const doc = new DOMParser().parseFromString(response.text, 'text/html');

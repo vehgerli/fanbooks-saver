@@ -41,6 +41,9 @@
   "statusRead": {
     "message": "Gelesen"
   },
+  "statusDropped": {
+    "message": "Abgebrochen"
+  },
   "statusReading": {
     "message": "Lese ich"
   },

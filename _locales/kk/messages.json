@@ -41,6 +41,9 @@
   "statusRead": {
     "message": "Оқылды"
   },
+  "statusDropped": {
+    "message": "Тасталды"
+  },
   "statusReading": {
     "message": "Оқып жатырмын"
   },

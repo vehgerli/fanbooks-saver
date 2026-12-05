@@ -47,7 +47,7 @@
   FBS.ao3StatusOf = (saved) => {
     const OLD = { readDl: ['read', true], readingDl: ['reading', true], dl: [undefined, true] };
     const [s, dl] = OLD[saved?.s] ?? [saved?.s, saved?.dl];
-    const status = { s: s === 'read' || s === 'reading' ? s : undefined, dl: dl === true || undefined };
+    const status = { s: ['read', 'reading', 'dropped'].includes(s) ? s : undefined, dl: dl === true || undefined };
     return status.s || status.dl ? status : null;
   };
 
