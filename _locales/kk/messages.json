@@ -50,6 +50,15 @@
   "statusDl": {
     "message": "Жүктелді"
   },
+  "statusDownload": {
+    "message": "Жүктеу"
+  },
+  "statusDownloadHint": {
+    "message": "$1 пішімінде жүктеу"
+  },
+  "statusDownloading": {
+    "message": "Жүктеліп жатыр…"
+  },
   "statusUpdated": {
     "message": "Жаңартылды!"
   },
@@ -60,7 +69,7 @@
     "message": "AO3 мәртебелері"
   },
   "popupStatusesHint": {
-    "message": "«Оқып жатырмын» және «Оқылды» белгілерін файлға сақтап, басқа браузерге немесе компьютерге көшіріңіз."
+    "message": "«Оқып жатырмын», «Оқылды» және «Тасталды» белгілерін файлға сақтап, басқа браузерге немесе компьютерге көшіріңіз."
   },
   "popupStatusesButton": {
     "message": "Файлға сақтау / жүктеу"
@@ -130,6 +139,12 @@
   },
   "rateLater": {
     "message": "Кейін"
+  },
+  "promoTitle": {
+    "message": "Жақында: Read FanBooks"
+  },
+  "promoText": {
+    "message": "Сақталған шығармаларды кез келген жерде оқуға арналған Android қолданбасы мен сайт."
   },
   "popupRate": {
     "message": "★ Ұнады ма? Chrome Web Store-да бағалаңыз"

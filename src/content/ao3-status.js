@@ -3,7 +3,8 @@
 // Вид — маленькая плашка справа («+ Статус», если ничего не отмечено); по нажатию — меню.
 // Ставится вручную; после скачивания через расширение галочка «Скачано» ставится сама (run.js).
 // Хранится в браузере (storage.local) под ключом «ao3:<номер работы>»:
-//   { s: 'reading' | 'read' | 'dropped', dl: true, title: название, at: когда поставлен, upd: дата обновления работы, ch: сколько было глав };
+//   { s: 'reading' | 'read' | 'dropped', dl: true, title: название, at: когда поставлен, upd: дата обновления работы, ch: сколько было глав,
+//     d: { reading, read, dropped, dl: когда поставлен каждый статус и когда скачано } };
 //   ни статуса, ни «скачано» — ключ удаляется. Старые записи читает FBS.ao3StatusOf.
 //   Если с тех пор вышли новые главы — рядом надпись «Есть обновление!».
 // Подключается сам на страницах AO3 (content_scripts в манифесте) и ничего не отправляет.
@@ -20,15 +21,15 @@
 
   const CSS = `
     .fbs-st { position: relative; float: right; clear: right; margin: 0 0 .3em .6em; z-index: 5;
+      display: flex; flex-wrap: nowrap; align-items: center; white-space: nowrap;
       font: 12px/1.4 'Lucida Grande', 'Lucida Sans Unicode', Verdana, Helvetica, sans-serif; }
     .fbs-st.fbs-st-open { z-index: 1000; } /* Открытое меню — поверх плашек соседних карточек. */
-    .fbs-st-badge { display: inline-block; padding: 1px 8px; border: 1px solid #c8c8c8; border-radius: 3px;
+    .fbs-st-badge { display: inline-block; flex: none; padding: 1px 8px; border: 1px solid #c8c8c8; border-radius: 3px;
       background: #fff; color: #777; cursor: pointer; white-space: nowrap; user-select: none; }
     .fbs-st-badge:hover, .fbs-st-badge:focus { border-color: #900; color: #900; outline: none; }
     .fbs-st[data-kind="reading"] .fbs-st-badge { background: #e6f0fa; border-color: #2f6fb5; color: #1f4f85; }
     .fbs-st[data-kind="read"] .fbs-st-badge { background: #e9f4e6; border-color: #3b8a3b; color: #2b6a2b; }
     .fbs-st[data-kind="dropped"] .fbs-st-badge { background: #f4f4f4; border-color: #999; color: #666; }
-    .fbs-st[data-kind="dl"] .fbs-st-badge { background: #f1ebf7; border-color: #7a4fa3; color: #5a3480; }
     /* Меню — столбиком. !important: в карточках AO3 списки выкладываются в строку, как теги через запятую. */
     .fbs-st-menu { display: block !important; position: absolute !important; right: 0; left: auto; top: calc(100% + 3px);
       width: auto !important; min-width: 12em; padding: 3px 0 !important; margin: 0 !important;
@@ -46,6 +47,12 @@
     .fbs-st-menu li.fbs-st-dl[aria-checked="true"]::before { content: '☑  ' !important; color: #900; }
     .fbs-st-work { margin-top: .2em; }
     .fbs-st-blurb { margin-top: .4em; }
+    .fbs-st-dlchip { display: inline-block; flex: none; margin-right: .4em; padding: 1px 6px; border: 1px solid #c8c8c8; border-radius: 3px;
+      background: #fff; color: #900; cursor: pointer; white-space: nowrap; user-select: none; }
+    .fbs-st-dlchip:hover, .fbs-st-dlchip:focus { border-color: #900; outline: none; }
+    .fbs-st-dlchip.fbs-st-done { border-color: #7a4fa3; background: #f1ebf7; color: #5a3480; }
+    .fbs-st-dlchip.fbs-st-busy { color: #999; cursor: wait; }
+    .fbs-st-date { margin-left: .8em; color: #999; font-weight: normal; font-size: 11px; }
     .fbs-st-new { margin-right: .5em; color: #900; font-weight: bold; white-space: nowrap; cursor: help; }
     .fbs-st-new[hidden] { display: none !important; }
   `;
@@ -90,22 +97,37 @@
     return box.upd > (box.saved.upd || dayOf(box.saved.at));
   }
 
-  /** Текст плашки: «▸ Читаю», «✓ Прочитано», с «· ↓», если скачано; только скачано — «↓ Скачано»; ничего — «+ Статус». */
+  /** Текст плашки статуса: «▸ Читаю», «✓ Прочитано», «✗ Брошено»; без статуса — «+ Статус».
+   *  «Скачано» — отдельной плашкой рядом, чтобы статус было видно всегда. */
   function badgeText(state) {
-    if (!state) return FBS.t('statusAdd');
-    if (!state.s) return `↓ ${FBS.t('statusDl')}`;
-    return `${{ read: '✓', dropped: '✗' }[state.s] ?? '▸'} ${FBS.t(STATUSES[state.s])}${state.dl ? ' · ↓' : ''}`;
+    if (!state?.s) return FBS.t('statusAdd');
+    return `${{ read: '✓', dropped: '✗' }[state.s] ?? '▸'} ${FBS.t(STATUSES[state.s])}`;
   }
 
-  /** Подсказка: «Мой статус: Прочитано, Скачано». */
-  function badgeTitle(state) {
-    const words = [state?.s && FBS.t(STATUSES[state.s]), state?.dl && FBS.t('statusDl')].filter(Boolean);
+  /** Когда поставлен статус (или скачано): из d, у старых записей — время последнего изменения. */
+  function dateOf(saved, what) {
+    const ts = saved?.d?.[what] ?? (saved && !saved.d && (what === 'dl' ? saved.dl : saved.s === what) ? saved.at : null);
+    return ts ? new Date(ts).toLocaleDateString() : '';
+  }
+
+  /** Подсказка: «Мой статус: Прочитано (12.03.2026), Скачано (01.03.2026)». */
+  function badgeTitle(state, saved) {
+    const words = [state?.s, state?.dl && 'dl'].filter(Boolean).map((w) => {
+      const date = dateOf(saved, w);
+      return `${FBS.t(w === 'dl' ? 'statusDl' : STATUSES[w])}${date ? ` (${date})` : ''}`;
+    });
     return [FBS.t('statusLabel'), words.join(', ')].filter(Boolean).join(' ');
   }
 
-  function menuItem(text, value, role, checked, className = '') {
+  function menuItem(text, value, role, checked, className = '', date = '') {
     const li = document.createElement('li');
     li.textContent = text;
+    if (date) {
+      const span = document.createElement('span');
+      span.className = 'fbs-st-date';
+      span.textContent = date;
+      li.append(span);
+    }
     li.dataset.value = value;
     li.tabIndex = -1;
     li.className = className;
@@ -116,16 +138,26 @@
 
   function render(box) {
     const state = box.state;
-    box.el.dataset.kind = state ? (state.s ?? 'dl') : '';
+    box.el.dataset.kind = state?.s ?? '';
     box.flag.hidden = !isUpdated(box);
     box.flag.textContent = FBS.t('statusUpdated');
     box.flag.title = FBS.t('statusUpdatedHint');
     box.badge.textContent = badgeText(state);
-    box.badge.title = badgeTitle(state);
+    box.badge.title = badgeTitle(state, box.saved);
+    // Кнопка скачивания: «↓ Скачать», а если уже скачано — фиолетовая «↓ Скачано»; нажатие скачивает (ещё раз).
+    const done = Boolean(state?.dl);
+    box.dlChip.classList.toggle('fbs-st-done', done && !box.busy);
+    box.dlChip.classList.toggle('fbs-st-busy', box.busy);
+    box.dlChip.textContent = box.busy ? FBS.t('statusDownloading') : `↓ ${FBS.t(done ? 'statusDl' : 'statusDownload')}`;
+    const hint = FBS.t('statusDownloadHint', box.format.toUpperCase());
+    box.dlChip.title = done ? `${box.badge.title}
+${hint}` : hint;
     box.menu.replaceChildren(
       menuItem(FBS.t('statusNone'), '', 'menuitemradio', !state?.s, 'fbs-st-none'),
-      ...Object.entries(STATUSES).map(([value, label]) => menuItem(FBS.t(label), value, 'menuitemradio', state?.s === value)),
-      menuItem(FBS.t('statusDl'), 'dl', 'menuitemcheckbox', Boolean(state?.dl), 'fbs-st-dl'),
+      ...Object.entries(STATUSES).map(([value, label]) =>
+        menuItem(FBS.t(label), value, 'menuitemradio', state?.s === value, '', dateOf(box.saved, value)),
+      ),
+      menuItem(FBS.t('statusDl'), 'dl', 'menuitemcheckbox', Boolean(state?.dl), 'fbs-st-dl', state?.dl ? dateOf(box.saved, 'dl') : ''),
     );
   }
 
@@ -166,8 +198,22 @@
     menu.className = 'fbs-st-menu';
     menu.setAttribute('role', 'menu');
     menu.hidden = true;
-    el.append(flag, badge, menu);
-    const box = { id, title, upd, ch, el, flag, badge, menu, state: null, saved: null };
+    const dlChip = document.createElement('span');
+    dlChip.className = 'fbs-st-dlchip';
+    dlChip.tabIndex = 0;
+    dlChip.setAttribute('role', 'button');
+    el.append(flag, dlChip, badge, menu);
+    const box = { id, title, upd, ch, el, flag, dlChip, badge, menu, state: null, saved: null, busy: false, format: 'txt' };
+
+    const onChip = (event) => {
+      event.preventDefault();
+      event.stopPropagation();
+      download(box);
+    };
+    dlChip.addEventListener('click', onChip);
+    dlChip.addEventListener('keydown', (event) => {
+      if (event.key === 'Enter' || event.key === ' ') onChip(event);
+    });
 
     badge.addEventListener('click', (event) => {
       event.preventDefault();
@@ -213,18 +259,49 @@
     return el;
   }
 
+  /** «Скачать»: работа скачивается в фоновой вкладке; когда файл сохранится, run.js поставит «Скачано». */
+  async function download(box) {
+    if (box.busy) return;
+    closeMenu();
+    box.busy = true;
+    render(box);
+    try {
+      const response = await chrome.runtime.sendMessage({ type: 'download-work', url: `https://archiveofourown.org/works/${box.id}` });
+      if (!response?.ok) throw new Error(response?.error);
+    } catch {
+      box.busy = false; // Ошибку покажет вкладка с работой.
+      render(box);
+    }
+    // Если всё прошло, плашку обновит запись «скачано» (storage.onChanged).
+  }
+
+  /** Старая запись без d: её время изменения — дата текущего статуса и «скачано». */
+  function migrateDates(saved) {
+    const state = FBS.ao3StatusOf(saved);
+    if (!state || !saved.at) return {};
+    return { ...(state.s && { [state.s]: saved.at }), ...(state.dl && { dl: saved.at }) };
+  }
+
   /** Показать сохранённую запись { s, dl, at, upd } (или её отсутствие). */
   function show(box, saved) {
+    box.busy = false; // Пришла новая запись — скачивание (если шло) закончилось.
     box.state = FBS.ao3StatusOf(saved);
     box.saved = box.state ? saved : null;
     render(box);
   }
 
   // Любой выбор — даже того же самого — запоминает текущую дату обновления и убирает «Есть обновление!».
+  // Дата статуса ставится, когда его выбрали (повторный выбор того же дату не меняет); история других статусов хранится.
   async function save(box, { s, dl }) {
+    const now = Date.now();
+    const prev = box.saved;
+    const d = { ...(prev?.d ?? migrateDates(prev)) };
+    if (s && s !== box.state?.s) d[s] = now;
+    if (dl && !box.state?.dl) d.dl = now;
+    if (!dl) delete d.dl;
     const saved =
       s || dl
-        ? { ...(s && { s }), ...(dl && { dl: true }), title: box.title, at: Date.now(), ...(box.upd && { upd: box.upd }), ...(box.ch && { ch: box.ch }) }
+        ? { ...(s && { s }), ...(dl && { dl: true }), title: box.title, at: now, ...(box.upd && { upd: box.upd }), ...(box.ch && { ch: box.ch }), d }
         : null;
     show(box, saved);
     try {
@@ -280,7 +357,8 @@
     });
     try {
       await FBS.loadLanguage();
-      const saved = await chrome.storage.local.get([...new Set(boxes.map((b) => key(b.id)))]);
+      const saved = await chrome.storage.local.get([...new Set(boxes.map((b) => key(b.id))), 'format']);
+      for (const box of boxes) box.format = saved.format || 'txt';
       for (const box of boxes) show(box, saved[key(box.id)]);
     } catch {
       return;
@@ -289,6 +367,7 @@
     chrome.storage.onChanged.addListener(async (changes, area) => {
       if (area !== 'local') return;
       if (changes.lang) await FBS.loadLanguage();
+      if (changes.format) for (const box of boxes) (box.format = changes.format.newValue || 'txt'), render(box);
       for (const box of boxes) {
         const change = changes[key(box.id)];
         if (change) show(box, change.newValue);

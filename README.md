@@ -23,7 +23,7 @@ to read offline, on an e-reader, or just to keep.
   Tab to get the site's address), or from the right-click menu. A pasted link downloads in a background
   tab — you stay on your page.
 - **Reading status on AO3**: every work in lists and on its own page gets a small “My status” box —
-  Reading, Completed or Dropped, plus a separate “Downloaded” checkbox. Downloading a work with the extension ticks “Downloaded” automatically. If new chapters come out after you set the status, you'll see “Updated!” next to it.
+  Reading, Completed or Dropped, plus a separate “Downloaded” checkbox. Next to it is a “↓ Download” button, so you can save a work right from the list; afterwards it turns into “↓ Downloaded”. Each status shows the date you set it. If new chapters come out after you set the status, you'll see “Updated!” next to it.
 - **Take your statuses anywhere**: save them all to a file in one click and load them in another browser
   (Chrome, Yandex Browser, Edge…) or on another computer. Nothing is lost — marks from the file are added
   to the ones you already have, and the newer mark wins. No account and no server needed.

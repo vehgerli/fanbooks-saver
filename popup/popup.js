@@ -160,6 +160,38 @@ async function init() {
     window.close();
   });
 
+  // Анонс приложения Read FanBooks: закрыли крестиком — больше не показываем.
+  const promo = document.getElementById('promo');
+  const { promoClosed } = await chrome.storage.local.get('promoClosed');
+  promo.hidden = Boolean(promoClosed);
+  document.getElementById('promo-close').title = t('overlayClose');
+  document.getElementById('promo-close').addEventListener('click', async () => {
+    promo.hidden = true;
+    await chrome.storage.local.set({ promoClosed: true });
+  });
+
+  // Соцсети проекта: значок показывается, когда у него есть ссылка (Telegram, ВК, Facebook — добавить, когда появятся).
+  const SOCIAL = [
+    {
+      name: 'X (Twitter)',
+      url: 'https://x.com/ReadFanBooks',
+      icon: 'M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z',
+    },
+  ];
+  for (const { name, url, icon } of SOCIAL) {
+    const a = document.createElement('a');
+    a.href = url;
+    a.title = name;
+    a.setAttribute('aria-label', name);
+    a.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${icon}"/></svg>`;
+    a.addEventListener('click', async (event) => {
+      event.preventDefault();
+      await chrome.tabs.create({ url });
+      window.close();
+    });
+    document.getElementById('social').append(a);
+  }
+
   const rateLink = document.getElementById('rate');
   rateLink.textContent = t('popupRate');
   rateLink.addEventListener('click', async (event) => {

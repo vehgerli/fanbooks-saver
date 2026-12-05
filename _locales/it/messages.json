@@ -50,6 +50,15 @@
   "statusDl": {
     "message": "Scaricato"
   },
+  "statusDownload": {
+    "message": "Scarica"
+  },
+  "statusDownloadHint": {
+    "message": "Scarica in $1"
+  },
+  "statusDownloading": {
+    "message": "Download…"
+  },
   "statusUpdated": {
     "message": "Aggiornata!"
   },
@@ -60,7 +69,7 @@
     "message": "Stati AO3"
   },
   "popupStatusesHint": {
-    "message": "Salva i segni «In lettura» e «Letto» in un file e portali su un altro browser o computer."
+    "message": "Salva i segni «In lettura», «Letto» e «Abbandonato» in un file e portali su un altro browser o computer."
   },
   "popupStatusesButton": {
     "message": "Salva su file / carica"
@@ -130,6 +139,12 @@
   },
   "rateLater": {
     "message": "Non ora"
+  },
+  "promoTitle": {
+    "message": "Presto: Read FanBooks"
+  },
+  "promoText": {
+    "message": "Un’app per Android e un sito per leggere le tue fic salvate ovunque."
   },
   "popupRate": {
     "message": "★ Ti piace? Valutalo sul Chrome Web Store"

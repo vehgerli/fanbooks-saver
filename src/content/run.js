@@ -17,8 +17,12 @@
     const found = Number(stats.match(/Chapters:\s*(\d+)/)?.[1]) || null;
     const ch = Math.max(saved?.ch || 0, found || 0) || null;
     const title = work.title || saved?.title || '';
+    const now = Date.now();
+    // Даты статусов сохраняем; дата «скачано» — последнего скачивания.
+    const old = FBS.ao3StatusOf(saved);
+    const d = { ...(saved?.d ?? (old?.s && saved.at ? { [old.s]: saved.at } : {})), dl: now };
     await chrome.storage.local.set({
-      [key]: { ...(s && { s }), dl: true, title, at: Date.now(), ...(upd && { upd }), ...(ch && { ch }) },
+      [key]: { ...(s && { s }), dl: true, title, at: now, ...(upd && { upd }), ...(ch && { ch }), d },
     });
   }
 

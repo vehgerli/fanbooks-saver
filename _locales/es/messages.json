@@ -50,6 +50,15 @@
   "statusDl": {
     "message": "Descargado"
   },
+  "statusDownload": {
+    "message": "Descargar"
+  },
+  "statusDownloadHint": {
+    "message": "Descargar en $1"
+  },
+  "statusDownloading": {
+    "message": "Descargando…"
+  },
   "statusUpdated": {
     "message": "¡Actualizada!"
   },
@@ -60,7 +69,7 @@
     "message": "Estados de AO3"
   },
   "popupStatusesHint": {
-    "message": "Guarda tus marcas «Leyendo» y «Leído» en un archivo y llévalas a otro navegador u ordenador."
+    "message": "Guarda tus marcas «Leyendo», «Leído» y «Abandonado» en un archivo y llévalas a otro navegador u ordenador."
   },
   "popupStatusesButton": {
     "message": "Guardar en archivo / cargar"
@@ -130,6 +139,12 @@
   },
   "rateLater": {
     "message": "Ahora no"
+  },
+  "promoTitle": {
+    "message": "Muy pronto: Read FanBooks"
+  },
+  "promoText": {
+    "message": "Una app para Android y un sitio web para leer tus fics guardados en cualquier lugar."
   },
   "popupRate": {
     "message": "★ ¿Te gusta? Valóralo en Chrome Web Store"

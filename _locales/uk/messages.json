@@ -50,6 +50,15 @@
   "statusDl": {
     "message": "Завантажено"
   },
+  "statusDownload": {
+    "message": "Завантажити"
+  },
+  "statusDownloadHint": {
+    "message": "Завантажити у $1"
+  },
+  "statusDownloading": {
+    "message": "Завантажую…"
+  },
   "statusUpdated": {
     "message": "Є оновлення!"
   },
@@ -60,7 +69,7 @@
     "message": "Статуси AO3"
   },
   "popupStatusesHint": {
-    "message": "Збережіть позначки «Читаю» і «Прочитано» у файл — і перенесіть в інший браузер або на інший комп’ютер."
+    "message": "Збережіть позначки «Читаю», «Прочитано» і «Покинуто» у файл — і перенесіть в інший браузер або на інший комп’ютер."
   },
   "popupStatusesButton": {
     "message": "Зберегти у файл / завантажити"
@@ -130,6 +139,12 @@
   },
   "rateLater": {
     "message": "Не зараз"
+  },
+  "promoTitle": {
+    "message": "Незабаром: Read FanBooks"
+  },
+  "promoText": {
+    "message": "Застосунок для Android і сайт, щоб читати збережені роботи будь-де."
   },
   "popupRate": {
     "message": "★ Подобається? Оцініть у Chrome Web Store"

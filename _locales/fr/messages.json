@@ -50,6 +50,15 @@
   "statusDl": {
     "message": "Téléchargé"
   },
+  "statusDownload": {
+    "message": "Télécharger"
+  },
+  "statusDownloadHint": {
+    "message": "Télécharger en $1"
+  },
+  "statusDownloading": {
+    "message": "Téléchargement…"
+  },
   "statusUpdated": {
     "message": "Mise à jour !"
   },
@@ -60,7 +69,7 @@
     "message": "Statuts AO3"
   },
   "popupStatusesHint": {
-    "message": "Enregistrez vos marques « En cours » et « Lu » dans un fichier — et transférez-les vers un autre navigateur ou ordinateur."
+    "message": "Enregistrez vos marques « En cours », « Lu » et « Abandonné » dans un fichier — et transférez-les vers un autre navigateur ou ordinateur."
   },
   "popupStatusesButton": {
     "message": "Enregistrer / charger un fichier"
@@ -130,6 +139,12 @@
   },
   "rateLater": {
     "message": "Plus tard"
+  },
+  "promoTitle": {
+    "message": "Bientôt : Read FanBooks"
+  },
+  "promoText": {
+    "message": "Une appli Android et un site pour lire vos fics enregistrées partout."
   },
   "popupRate": {
     "message": "★ Vous aimez ? Notez-le sur le Chrome Web Store"

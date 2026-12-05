@@ -167,6 +167,19 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
     );
     return true;
   }
+  // Кнопка «Скачать» у работы AO3 (ao3-status.js): формат — последний выбранный в окошке.
+  if (message.type === 'download-work') {
+    savedFormat()
+      .then((format) => startFromUrl(message.url, format))
+      .then(
+        () => sendResponse({ ok: true }),
+        (error) => {
+          reportError(error, error?.tabId);
+          sendResponse({ ok: false, error: String(error?.message ?? error) });
+        },
+      );
+    return true;
+  }
   const run =
     message.type === 'download-tab'
       ? startInTab(message.tabId, message.format /* , { translate: !!message.translate } */)

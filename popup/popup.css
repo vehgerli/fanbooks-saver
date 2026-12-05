@@ -150,6 +150,75 @@ button:disabled {
   cursor: default;
 }
 
+.promo {
+  position: relative;
+  margin-top: 12px;
+  padding: 10px 26px 10px 10px;
+  border: 1px solid #e3c4b6;
+  border-radius: 8px;
+  background: #f6e9e2;
+}
+
+.promo-title {
+  margin: 0 0 3px;
+  color: var(--accent);
+  font-size: 13px;
+}
+
+.promo-text {
+  margin: 0;
+  font-size: 12px;
+  line-height: 1.45;
+  color: #5a3a32;
+}
+
+.promo-close {
+  position: absolute;
+  top: 4px;
+  right: 4px;
+  width: auto;
+  padding: 0 6px;
+  border: 0;
+  background: none;
+  color: #a66;
+  font-size: 15px;
+  line-height: 1.2;
+  cursor: pointer;
+}
+
+.promo-close:hover {
+  background: none;
+  color: var(--accent);
+}
+
+.social {
+  display: flex;
+  gap: 8px;
+  margin-top: 4px;
+}
+
+.social a {
+  display: inline-flex;
+  width: 26px;
+  height: 26px;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid var(--line);
+  border-radius: 50%;
+  color: var(--accent);
+}
+
+.social a:hover {
+  border-color: var(--accent);
+  background: #fff;
+}
+
+.social svg {
+  width: 13px;
+  height: 13px;
+  fill: currentColor;
+}
+
 footer {
   display: flex;
   flex-direction: column;
