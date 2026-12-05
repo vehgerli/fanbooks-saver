@@ -15,7 +15,7 @@ html {
 }
 
 body {
-  width: 320px;
+  width: 340px;
   margin: 0;
   padding: 14px 16px 12px;
   background: var(--paper);
@@ -166,9 +166,8 @@ button:disabled {
 }
 
 .promo-title {
-  margin: 0 0 3px;
   color: var(--accent);
-  font-size: 13px;
+  font-weight: normal;
 }
 
 .promo-text {
@@ -197,22 +196,16 @@ button:disabled {
   color: var(--accent);
 }
 
-.footer-row {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-}
-
 .social {
   display: flex;
   gap: 6px;
+  margin-top: 4px;
 }
 
 .social a {
   display: inline-flex;
-  width: 26px;
-  height: 26px;
+  width: 24px;
+  height: 24px;
   align-items: center;
   justify-content: center;
   border: 1px solid var(--line);
